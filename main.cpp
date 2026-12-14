@@ -6,6 +6,10 @@
 
 using namespace std;
 
+string FLIGHTS_FILE = "data/flights.txt";
+string SEATS_FILE   = "data/seats.txt";
+string TICKETS_FILE = "data/tickets.txt";
+
 HANDLE hStdOut = GetStdHandle(STD_OUTPUT_HANDLE);
 
 void GoToXY(short x, short y) {

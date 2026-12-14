@@ -8,10 +8,11 @@ using namespace std;
 
 vector<Flight> loadFlights(const string& filename) {
     vector<Flight> flights;
-    ifstream file(filename);
+    string path = getDataFilePath(filename);
+    ifstream file(path);
 
     if (!file.is_open()) {
-        ofstream out(filename);
+        ofstream out(path);
         out << "101;Москва;Вторник;12:30;1;4500\n";
         out << "102;Москва;Суббота;16:25;2;5200\n";
         out << "103;Сочи;Среда;09:15;3;6100\n";
@@ -22,7 +23,7 @@ vector<Flight> loadFlights(const string& filename) {
         out << "108;Санкт-Петербург;Суббота;20:15;2;5100\n";
         out.close();
 
-        file.open(filename);
+        file.open(path);
     }
 
     Flight f;

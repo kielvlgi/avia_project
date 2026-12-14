@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <direct.h>
 
 struct Flight {
     int id = 0;
@@ -36,4 +37,12 @@ inline std::string readLineConsole() {
     std::string line;
     std::getline(std::cin, line);
     return line;
+}
+
+inline std::string getDataFilePath(const std::string& filename) {
+    _mkdir("data");
+    if (filename.find('/') != std::string::npos || filename.find('\\') != std::string::npos) {
+        return filename;
+    }
+    return "data/" + filename;
 }

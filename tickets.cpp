@@ -63,8 +63,10 @@ Ticket saveTicket(
     const string& filename
 ) {
 
+    string path = getDataFilePath(filename);
+
     int orderCount = 0;
-    ifstream in(filename);
+    ifstream in(path);
     if (in.is_open()) {
         string line;
         while (getline(in, line)) {
@@ -94,9 +96,9 @@ Ticket saveTicket(
     ticket.seats = seatsJoined;
     ticket.totalPrice = flight.price * static_cast<int>(bookedSeats.size());
 
-    ofstream out(filename, ios::app);
+    ofstream out(path, ios::app);
     if (!out.is_open()) {
-        cout << "Ошибка: не удалось записать билет в файл " << filename << "\n";
+        cout << "Ошибка: не удалось записать билет в файл " << path << "\n";
         return ticket;
     }
 
@@ -127,7 +129,8 @@ void printTicketReceipt(const Ticket& ticket) {
 }
 
 void findAndPrintUserTickets(const string& surname, const string& phone, const string& filename) {
-    ifstream file(filename);
+    string path = getDataFilePath(filename);
+    ifstream file(path);
     if (!file.is_open()) {
         cout << "\nПо вашим данным купленных билетов не найдено (вы ещё ничего не покупали).\n";
         return;
