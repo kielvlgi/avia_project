@@ -6,11 +6,6 @@
 
 using namespace std;
 
-// ============================================================
-// МОДУЛЬ: Направления и поиск рейсов
-// ОТВЕТСТВЕННЫЙ: Котов
-// ============================================================
-
 vector<Flight> loadFlights(const string& filename) {
     vector<Flight> flights;
     ifstream file(filename);
