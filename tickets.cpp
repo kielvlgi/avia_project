@@ -6,18 +6,10 @@
 using namespace std;
 
 string trimSpaces(string s) {
-    int len = s.size();
-    int start = 0;
-    while (start < len && (s[start] == ' ' || s[start] == '\t' || s[start] == '\r' || s[start] == '\n')) {
-        start++;
-    }
-    int end = len - 1;
-    while (end >= start && (s[end] == ' ' || s[end] == '\t' || s[end] == '\r' || s[end] == '\n')) {
-        end--;
-    }
-    if (start > end) {
+    size_t start = s.find_first_not_of(" \t\r\n");
+    if (start == string::npos)
         return "";
-    }
+    size_t end = s.find_last_not_of(" \t\r\n");
     return s.substr(start, end - start + 1);
 }
 
