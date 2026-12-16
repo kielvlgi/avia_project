@@ -1,41 +1,61 @@
-﻿#include "tickets.h"
+ #include "tickets.h"
 #include <iostream>
 #include <fstream>
 #include <sstream>
 
 using namespace std;
 
-static string trimStr(const string& s) {
-    size_t start = s.find_first_not_of(" \t\r\n");
-    if (start == string::npos) return "";
-    size_t end = s.find_last_not_of(" \t\r\n");
+string trimSpaces(string s) {
+    int len = s.size();
+    int start = 0;
+    while (start < len && (s[start] == ' ' || s[start] == '\t' || s[start] == '\r' || s[start] == '\n')) {
+        start++;
+    }
+    int end = len - 1;
+    while (end >= start && (s[end] == ' ' || s[end] == '\t' || s[end] == '\r' || s[end] == '\n')) {
+        end--;
+    }
+    if (start > end) {
+        return "";
+    }
     return s.substr(start, end - start + 1);
 }
 
-static string toLowerRus(const string& s) {
-    string res = s;
-    for (size_t i = 0; i < res.size(); i++) {
-        unsigned char c = static_cast<unsigned char>(res[i]);
+string toLowerRus(string s) {
+    for (int i = 0; i < s.size(); i++) {
+        unsigned char c = s[i];
         if (c >= 'A' && c <= 'Z') {
-            res[i] = static_cast<char>(c + 32);
+            s[i] = c + 32;
         } else if (c >= 192 && c <= 223) {
-            res[i] = static_cast<char>(c + 32);
+            s[i] = c + 32;
         } else if (c == 168) {
-            res[i] = static_cast<char>(184);
+            s[i] = c + 16;
         }
     }
-    return res;
+    return s;
+}
+
+bool isNumberStr(string s) {
+    if (s == "") {
+        return false;
+    }
+    for (int i = 0; i < s.size(); i++) {
+        if (s[i] < '0' || s[i] > '9') {
+            return false;
+        }
+    }
+    return true;
 }
 
 void inputPassengerData(string& surname, string& phone) {
     while (true) {
         cout << "Введите вашу фамилию: ";
-        surname = trimStr(readLineConsole());
+        surname = trimSpaces(readLineConsole());
 
-        if (surname.empty()) {
-            cout << "Фамилия не может быть пустой. Попробуйте ещё раз.\n";
+        if (surname == "") {
+            cout << "Фамилия не может быть пустой. Попробуйте ещё раз." << endl;
         } else if (surname.find(';') != string::npos) {
-            cout << "Нельзя использовать символ ';'. Попробуйте ещё раз.\n";
+            cout << "Нельзя использовать символ ';'. Попробуйте ещё раз." << endl;
         } else {
             break;
         }
@@ -43,12 +63,12 @@ void inputPassengerData(string& surname, string& phone) {
 
     while (true) {
         cout << "Введите ваш номер телефона: ";
-        phone = trimStr(readLineConsole());
+        phone = trimSpaces(readLineConsole());
 
-        if (phone.empty()) {
-            cout << "Телефон не может быть пустым. Попробуйте ещё раз.\n";
+        if (phone == "") {
+            cout << "Телефон не может быть пустым. Попробуйте ещё раз." << endl;
         } else if (phone.find(';') != string::npos) {
-            cout << "Нельзя использовать символ ';'. Попробуйте ещё раз.\n";
+            cout << "Нельзя использовать символ ';'. Попробуйте ещё раз." << endl;
         } else {
             break;
         }
@@ -62,15 +82,12 @@ Ticket saveTicket(
     const vector<string>& bookedSeats,
     const string& filename
 ) {
-
-    string path = getDataFilePath(filename);
-
     int orderCount = 0;
-    ifstream in(path);
+    ifstream in(filename);
     if (in.is_open()) {
         string line;
         while (getline(in, line)) {
-            if (!trimStr(line).empty()) {
+            if (trimSpaces(line) != "") {
                 orderCount++;
             }
         }
@@ -78,27 +95,29 @@ Ticket saveTicket(
     }
 
     string seatsJoined = "";
-    for (size_t i = 0; i < bookedSeats.size(); i++) {
+    for (int i = 0; i < bookedSeats.size(); i++) {
         seatsJoined += bookedSeats[i];
         if (i + 1 < bookedSeats.size()) {
             seatsJoined += ",";
         }
     }
 
+    int seatsCount = bookedSeats.size();
+
     Ticket ticket;
     ticket.orderId = orderCount + 1;
-    ticket.surname = trimStr(surname);
-    ticket.phone = trimStr(phone);
+    ticket.surname = trimSpaces(surname);
+    ticket.phone = trimSpaces(phone);
     ticket.flightId = flight.id;
     ticket.city = flight.city;
     ticket.day = flight.day;
     ticket.time = flight.time;
     ticket.seats = seatsJoined;
-    ticket.totalPrice = flight.price * static_cast<int>(bookedSeats.size());
+    ticket.totalPrice = flight.price * seatsCount;
 
-    ofstream out(path, ios::app);
+    ofstream out(filename, ios::app);
     if (!out.is_open()) {
-        cout << "Ошибка: не удалось записать билет в файл " << path << "\n";
+        cout << "Ошибка: не удалось записать билет в файл " << filename << endl;
         return ticket;
     }
 
@@ -111,40 +130,40 @@ Ticket saveTicket(
         << ticket.time << ";"
         << ticket.seats << ";"
         << ticket.totalPrice << "\n";
+    out.close();
 
     return ticket;
 }
 
 void printTicketReceipt(const Ticket& ticket) {
-    cout << "\n+------------------------------------------+\n";
-    cout << "|         ЭЛЕКТРОННЫЙ БИЛЕТ №" << ticket.orderId << "\n";
-    cout << "+------------------------------------------+\n";
-    cout << "| Пассажир: " << ticket.surname << "\n";
-    cout << "| Телефон:  " << ticket.phone << "\n";
-    cout << "| Рейс:     №" << ticket.flightId << " (" << ticket.city << ")\n";
-    cout << "| Вылет:    " << ticket.day << ", " << ticket.time << "\n";
-    cout << "| Места:    " << ticket.seats << "\n";
-    cout << "| Итого:    " << ticket.totalPrice << " руб.\n";
-    cout << "+------------------------------------------+\n";
+    cout << endl << "+------------------------------------------+" << endl;
+    cout << "|         ЭЛЕКТРОННЫЙ БИЛЕТ №" << ticket.orderId << endl;
+    cout << "+------------------------------------------+" << endl;
+    cout << "| Пассажир: " << ticket.surname << endl;
+    cout << "| Телефон:  " << ticket.phone << endl;
+    cout << "| Рейс:     №" << ticket.flightId << " (" << ticket.city << ")" << endl;
+    cout << "| Вылет:    " << ticket.day << ", " << ticket.time << endl;
+    cout << "| Места:    " << ticket.seats << endl;
+    cout << "| Итого:    " << ticket.totalPrice << " руб." << endl;
+    cout << "+------------------------------------------+" << endl;
 }
 
 void findAndPrintUserTickets(const string& surname, const string& phone, const string& filename) {
-    string path = getDataFilePath(filename);
-    ifstream file(path);
+    ifstream file(filename);
     if (!file.is_open()) {
-        cout << "\nПо вашим данным купленных билетов не найдено (вы ещё ничего не покупали).\n";
+        cout << endl << "По вашим данным купленных билетов не найдено (вы ещё ничего не покупали)." << endl;
         return;
     }
 
-    string targetSurname = toLowerRus(trimStr(surname));
-    string targetPhone = trimStr(phone);
+    string targetSurname = toLowerRus(trimSpaces(surname));
+    string targetPhone = trimSpaces(phone);
 
     int foundCount = 0;
     string line;
 
     while (getline(file, line)) {
-        line = trimStr(line);
-        if (line.empty()) continue;
+        line = trimSpaces(line);
+        if (line == "") continue;
 
         stringstream ss(line);
         string orderStr, tSurname, tPhone, flightStr, city, day, time, seats, priceStr;
@@ -159,30 +178,40 @@ void findAndPrintUserTickets(const string& surname, const string& phone, const s
         if (!getline(ss, seats, ';')) continue;
         if (!getline(ss, priceStr, ';')) continue;
 
-        if (toLowerRus(trimStr(tSurname)) == targetSurname && trimStr(tPhone) == targetPhone) {
-            try {
+        orderStr = trimSpaces(orderStr);
+        tSurname = trimSpaces(tSurname);
+        tPhone = trimSpaces(tPhone);
+        flightStr = trimSpaces(flightStr);
+        city = trimSpaces(city);
+        day = trimSpaces(day);
+        time = trimSpaces(time);
+        seats = trimSpaces(seats);
+        priceStr = trimSpaces(priceStr);
+
+        if (toLowerRus(tSurname) == targetSurname && tPhone == targetPhone) {
+            if (isNumberStr(orderStr) && isNumberStr(flightStr) && isNumberStr(priceStr)) {
                 Ticket t;
-                t.orderId = stoi(trimStr(orderStr));
-                t.surname = trimStr(tSurname);
-                t.phone = trimStr(tPhone);
-                t.flightId = stoi(trimStr(flightStr));
-                t.city = trimStr(city);
-                t.day = trimStr(day);
-                t.time = trimStr(time);
-                t.seats = trimStr(seats);
-                t.totalPrice = stoi(trimStr(priceStr));
+                t.orderId = stoi(orderStr);
+                t.surname = tSurname;
+                t.phone = tPhone;
+                t.flightId = stoi(flightStr);
+                t.city = city;
+                t.day = day;
+                t.time = time;
+                t.seats = seats;
+                t.totalPrice = stoi(priceStr);
 
                 printTicketReceipt(t);
                 foundCount++;
-            } catch (...) {
-                continue;
             }
         }
     }
 
+    file.close();
+
     if (foundCount == 0) {
-        cout << "\nПо вашим данным купленных билетов не найдено (вы ещё ничего не покупали).\n";
+        cout << endl << "По вашим данным купленных билетов не найдено (вы ещё ничего не покупали)." << endl;
     } else {
-        cout << "\nВсего найдено билетов: " << foundCount << "\n";
+        cout << endl << "Всего найдено билетов: " << foundCount << endl;
     }
 }
